@@ -1,6 +1,6 @@
 <!-- prettier-ignore-start -->
-{% extends 'my_app/base.html' %} {% block title %}Каталог книг{% endblock %}
-{%block content%}
+{% extends 'my_app/base.html' %} {% load cache %} {% block title %}Каталог
+книг{% endblock %} {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
   <h1 class="h2 text-dark m-0">📚 Каталог книг</h1>
   <a href="{% url 'store:book_create' %}" class="btn btn-primary"
@@ -15,6 +15,8 @@
   <div class="col">
     <div class="card h-100 shadow-sm border-light-subtle">
       <div class="card-body d-flex flex-column">
+        <!-- Кешуємо статичну інформацію про книгу на 30 хвилин (1800 сек) -->
+        {% cache 1800 book_card_info book.pk %}
         <span
           class="badge bg-info-subtle text-info align-self-start mb-2 fs-7 px-2 py-1"
           >📁 {{ book.category.name }}</span
@@ -27,12 +29,9 @@
 
         <p class="card-text text-secondary flex-grow-1">
           {% if book.description %} {{ book.description|truncatewords:20 }}
-          {%else%}
-          <em class="text-muted">Опис відсутній.</em>
-          {% endif %}
+          {%else%}<em class="text-muted">Опис відсутній.</em>{%endif%}
         </p>
 
-        <!-- Блок кошика та інтеграція форми покупки -->
         <div class="border-top pt-3 mt-3">
           <div class="d-flex justify-content-between align-items-center mb-3">
             <span class="fs-5 fw-bold text-success">{{ book.price }} грн</span>
@@ -47,29 +46,30 @@
             >
             {% endif %}
           </div>
-
-          <!-- Форма додавання до кошика (Cart integration) -->
-          <form
-            action="{% url 'store:cart_add' book.id %}"
-            method="post"
-            class="d-flex gap-2"
-          >
-            {% csrf_token %} {% if book.stock > 0 %}
-            <div style="width: 75px">{{ cart_product_form.quantity }}</div>
-            <button type="submit" class="btn btn-sm btn-success w-100 fw-bold">
-              🛒 Купити
-            </button>
-            {% else %}
-            <button
-              type="button"
-              class="btn btn-sm btn-secondary w-100 fw-bold"
-              disabled
-            >
-              🚫 Очікується
-            </button>
-            {% endif %}
-          </form>
         </div>
+        {% endcache %}
+
+        <!-- Форма додавання до кошика ЗА МЕЖАМИ кешу (щоб не кешувався {% csrf_token %}) -->
+        <form
+          action="{% url 'store:cart_add' book.id %}"
+          method="post"
+          class="d-flex gap-2"
+        >
+          {% csrf_token %} {% if book.stock > 0 %}
+          <div style="width: 75px">{{ cart_product_form.quantity }}</div>
+          <button type="submit" class="btn btn-sm btn-success w-100 fw-bold">
+            🛒 Купити
+          </button>
+          {% else %}
+          <button
+            type="button"
+            class="btn btn-sm btn-secondary w-100 fw-bold"
+            disabled
+          >
+            🚫 Очікується
+          </button>
+          {% endif %}
+        </form>
       </div>
 
       <!-- Кнопки керування для CBV (Detail, Update, Delete) -->

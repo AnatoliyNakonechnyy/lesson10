@@ -1,8 +1,6 @@
-import json
 import stripe
 from django.conf import settings
 from django.contrib import messages
-from django.core.mail import send_mail
 from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
@@ -11,34 +9,9 @@ from django.views.decorators.csrf import csrf_exempt
 from ..cart import Cart
 from ..forms import OrderCreateForm
 from my_app.models import Order, OrderItem
+from my_app.tasks import send_order_confirmation_email_task
 
 stripe.api_key = settings.STRIPE_SECRET_KEY
-
-
-def order_created_email(order):
-    """sends an email to the customer confirming the order."""
-    subject = f"BookStore — Order #{order.id} Confirmed!"
-    message = (
-        f"Dear {order.first_name},\n\n"
-        f"Thank you for your purchase! Your payment for order #{order.id} was successfully processed.\n\n"
-        f"Order Details:\n"
-        f"-------------------------\n"
-    )
-    for item in order.items.all():
-        message += f"- {item.book.title} ({item.quantity}x) — {item.price} грн\n"
-    message += (
-        f"-------------------------\n"
-        f"Total Cost: {order.get_total_cost()} грн\n\n"
-        f"Delivery Address: {order.city}, {order.address}\n\n"
-        f"Best regards,\nBookStore Team 📚"
-    )
-    send_mail(
-        subject=subject,
-        message=message,
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        recipient_list=[order.email],
-        fail_silently=False,
-    )
 
 
 def order_create(request):
@@ -132,9 +105,10 @@ def order_create(request):
 
 
 def payment_success(request):
-    """Handles the successful payment callback from Stripe. Updates the order status to 'paid' and sends a confirmation email to the customer."""
+    """Handles the successful payment callback from Stripe."""
     order_id = request.GET.get("order_id")
     cart_total = request.session.pop("legacy_cart_total", "0.00")
+    order = None
 
     if order_id:
         try:
@@ -145,7 +119,9 @@ def payment_success(request):
                     if order.status != "paid":
                         order.status = "paid"
                         order.save()
-                        order_created_email(order)
+                        transaction.on_commit(
+                            lambda: send_order_confirmation_email_task.delay(order.id)
+                        )
         except Order.DoesNotExist:
             order = None
 
@@ -155,7 +131,7 @@ def payment_success(request):
 
 
 def payment_cancel(request):
-    """payment was canceled or failed. Redirects to the cart detail page with an error message."""
+    """Payment was canceled or failed."""
     messages.error(request, "Payment was canceled or failed. Please try again.")
     return redirect("store:cart_detail")
 
@@ -191,7 +167,7 @@ def stripe_webhook(request):
 
 
 def mark_order_as_paid(order_id, stripe_session_id):
-    """safely and atomically update the order status."""
+    """Safely and atomically update the order status."""
     with transaction.atomic():
         try:
             order = Order.objects.select_for_update().get(id=order_id)
@@ -205,5 +181,7 @@ def mark_order_as_paid(order_id, stripe_session_id):
                 order.stripe_id = stripe_session_id
             order.save()
 
-            order_created_email(order)
+            transaction.on_commit(
+                lambda: send_order_confirmation_email_task.delay(order.id)
+            )
             print(f"✅ Замовлення #{order.id} успішно оплачене через вебхук.")

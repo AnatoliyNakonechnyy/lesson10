@@ -12,6 +12,8 @@ from my_app.forms import CustomUserCreationForm
 from my_app.models import Book
 from .cart import CartAddBookForm
 
+from django.core.cache import cache
+
 
 class RegisterView(CreateView):
     """Class for user registration."""
@@ -98,10 +100,18 @@ class AsyncBookDetailView(View):
 
     async def get(self, request, pk, *args, **kwargs):
         def render_sync():
-            try:
-                book = Book.objects.get(pk=pk)
-            except Book.DoesNotExist:
-                return None
+            cache_key = f"book_detail_{pk}"
+            book = cache.get(cache_key)
+
+            if book is None:
+                try:
+                    # select_related підтягне категорію за 1 запит, щоб при рендері
+                    # закешованого об'єкта не було зайвих звернень до БД
+                    book = Book.objects.select_related("category").get(pk=pk)
+                    cache.set(cache_key, book, timeout=60 * 60)  # Кеш на 1 годину
+                except Book.DoesNotExist:
+                    return None
+
             return render(request, self.template_name, {"book": book})
 
         response = await sync_to_async(render_sync, thread_sensitive=True)()

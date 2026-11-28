@@ -42,3 +42,9 @@ wheels/
 *.log
 .DS_Store
 Thumbs.db
+
+celerybeat-schedule
+
+media/reports/
+staticfiles/
+db.sqlite3

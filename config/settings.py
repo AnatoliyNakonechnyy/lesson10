@@ -3,6 +3,8 @@ from pathlib import Path
 from datetime import timedelta
 import environ  # type: ignore[import-not-found]
 from django.utils.translation import gettext_lazy as _
+from celery.schedules import crontab
+import sentry_sdk
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -47,6 +49,7 @@ INSTALLED_APPS = [
     "django_filters",
     "corsheaders",
     "drf_spectacular",
+    "django_celery_beat",
     # Ваші додатки
     "my_app",
 ]
@@ -123,11 +126,10 @@ STATIC_ROOT = str(BASE_DIR / "staticfiles")
 MEDIA_URL = "media/"
 MEDIA_ROOT = str(BASE_DIR / "media")
 
-MAILERS = {
-    "default": {
-        "BACKEND": "django.core.mail.backends.console.EmailBackend",
-    },
-}
+EMAIL_BACKEND = env(
+    "EMAIL_BACKEND",
+    default="django.core.mail.backends.console.EmailBackend",
+)
 DEFAULT_FROM_EMAIL = "noreply@bookstore.com"
 
 AUTH_USER_MODEL = "my_app.CustomUser"
@@ -227,3 +229,42 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
 }
+
+# ==========================================
+# НАЛАШТУВАННЯ CELERY ТА CELERY BEAT
+# ==========================================
+CELERY_BROKER_URL = env("CELERY_BROKER_URL", default="redis://redis:6379/0")
+CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", default="redis://redis:6379/0")
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TASK_SERIALIZER = "json"
+CELERY_RESULT_SERIALIZER = "json"
+CELERY_TIMEZONE = TIME_ZONE
+
+CELERY_BEAT_SCHEDULE = {
+    "cleanup-sessions-daily": {
+        "task": "my_app.tasks.cleanup_expired_sessions",
+        "schedule": crontab(hour=3, minute=0),  # Щодня о 03:00
+    },
+    "generate-daily-sales-report": {
+        "task": "my_app.tasks.generate_sales_report",
+        "schedule": crontab(hour=23, minute=55),  # Щодня о 23:55
+    },
+}
+
+# ==========================================
+# НАЛАШТУВАННЯ NGINX ТА SENTRY
+# ==========================================
+CSRF_TRUSTED_ORIGINS = [
+    "http://localhost",
+    "http://127.0.0.1",
+    "http://localhost:8080",
+    "http://127.0.0.1:8080",
+]
+
+
+SENTRY_DSN = env("SENTRY_DSN", default="")
+if SENTRY_DSN:
+    sentry_sdk.init(
+        dsn=SENTRY_DSN,
+        traces_sample_rate=1.0,
+    )
