@@ -1,8 +1,28 @@
 # Lesson 10 — Bookstore (Production-Ready Django)
 
-[![Django CI/CD Pipeline](https://githttps://hub.com/actions/workflows/django.yml/badge.svg?branch=master)](https://githttps://hub.com/actions/workflows/django.yml)
+[![Django CI/CD Pipeline](https://github.com)](https://github.com)
 [![codecov](https://codecov.io/gh/AnatoliyNakonechnyy/lesson10/branch/master/graph/badge.svg)](https://codecov.io/gh/AnatoliyNakonechnyy/lesson10)
-[![Docker Hub](https://img.shields.io/docker/v/anatoliynakonechnyy/lesson10-bookstore?label=Docker%20Hub&logo=docker)](https://hub.https://docker.com)
+[![Docker Hub](https://img.shields.io/docker/v/anatoliynakonechnyy/lesson10-bookstore?label=Docker%20Hub&logo=docker)](https://docker.com)
+
+## Live Demo (Render Cloud)
+
+Застосунок задеплоєно в хмарне середовище **Render.com** з використанням керованих **PostgreSQL** та **Redis**:
+
+- **Головна сторінка (UK / EN):** [https://onrender.com](https://onrender.com) | [https://onrender.com](https://onrender.com)
+- **Health Check Endpoint:** [https://onrender.com](https://onrender.com)
+- **Swagger API Documentation:** [https://onrender.com](https://onrender.com)
+- **Адмін-панель Django:** [https://onrender.com](https://onrender.com)
+- **Docker Hub образ:** `anatoliynakonechnyy/lesson10-bookstore:latest`
+
+---
+
+## CI/CD & Cloud Deployment
+
+- **GitHub Actions (`.github/workflows/django.yml`):** автоматичний лінтинг (`black`, `flake8`), запуск тестів (`pytest` із покриттям коду `78%` у зв'язці з PostgreSQL та Redis) та збірка/пуш Docker-образу до Docker Hub при пуші в гілку `master`.
+- **Модульні налаштування (`config/settings/`):** розділено на `base.py`, `development.py` та `production.py` (`DEBUG=False`, HSTS, SSL security headers, змінні середовища).
+- **Статика та WSGI:** роздача статичних файлів через **WhiteNoise**, вебсервер **Gunicorn**, ендпоінт моніторингу `/health/`.
+
+---
 
 ## Production Infrastructure & Optimization
 
@@ -43,7 +63,7 @@
 
 1. **Code Review:** Проведено аудит 3 складних асинхронних views. Виправлено логічну помилку зрізів QuerySet пагінації та замінено `sync_to_async` обгортки на чисті асинхронні методи Django ORM (`acount`, `aget`, `adelete`).
 2. **Документація:** Додано стандартизовані docstrings (PEP 257) для всіх класів відображень.
-3. **Генерація тестів:** Створено набір асинхронних та синхронних тестів для моделей із покриттям коду > 60%.
-4. **Production Setup:** Налаштовано багаторівневе кешування Redis, інвалідацію через сигнали, фонові черги Celery/Beat, reverse proxy NGINX, Gunicorn та моніторинг Sentry.
+3. **Генерація тестів:** Створено набір асинхронних та синхронних тестів для моделей із покриттям коду > 60% (поточне покриття — **78%**).
+4. **Production & CI/CD Setup:** Налаштовано багаторівневе кешування Redis, інвалідацію через сигнали, фонові черги Celery/Beat, поділ налаштувань (`base`/`development`/`production`), WhiteNoise, `/health/`, GitHub Actions CI/CD, Docker Hub та деплой на Render.
 
 _Повний список промптів та детальний звіт рев'ю збережено у файлах `AI_PROMPTS.md` та `AI_REVIEW.md` відповідно._
