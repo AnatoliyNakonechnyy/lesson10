@@ -1,17 +1,17 @@
 # Lesson 10 — Bookstore (Production-Ready Django)
 
-[![Django CI/CD Pipeline](https://github.com)](https://github.com)
+[![Django CI/CD Pipeline](https://githttps://hub.com/actions/workflows/django.yml/badge.svg?branch=master)](https://githttps://hub.com/actions/workflows/django.yml)
 [![codecov](https://codecov.io/gh/AnatoliyNakonechnyy/lesson10/branch/master/graph/badge.svg)](https://codecov.io/gh/AnatoliyNakonechnyy/lesson10)
-[![Docker Hub](https://img.shields.io/docker/v/anatoliynakonechnyy/lesson10-bookstore?label=Docker%20Hub&logo=docker)](https://docker.com)
+[![Docker Hub](https://img.shields.io/docker/v/anatoliynakonechnyy/lesson10-bookstore?label=Docker%20Hub&logo=docker)](https://hub.https://docker.com)
 
 ## Live Demo (Render Cloud)
 
 Застосунок задеплоєно в хмарне середовище **Render.com** з використанням керованих **PostgreSQL** та **Redis**:
 
-- **Головна сторінка (UK / EN):** [https://onrender.com](https://onrender.com) | [https://onrender.com](https://onrender.com)
-- **Health Check Endpoint:** [https://onrender.com](https://onrender.com)
-- **Swagger API Documentation:** [https://onrender.com](https://onrender.com)
-- **Адмін-панель Django:** [https://onrender.com](https://onrender.com)
+- **Головна сторінка (UK / EN):** [https://lesson10-4p7t.onrender.com/uk/](https://lesson10-4p7t.onrender.com/uk/) | [https://lesson10-4p7t.onrender.com/en/](https://lesson10-4p7t.onrender.com/en/)
+- **Health Check Endpoint:** [https://lesson10-4p7t.onrender.com/health/](https://lesson10-4p7t.onrender.com/health/)
+- **Swagger API Documentation:** [https://lesson10-4p7t.onrender.com/api/docs/](https://lesson10-4p7t.onrender.com/api/docs/)
+- **Адмін-панель Django:** [https://lesson10-4p7t.onrender.com/uk/admin/](https://lesson10-4p7t.onrender.com/uk/admin/)
 - **Docker Hub образ:** `anatoliynakonechnyy/lesson10-bookstore:latest`
 
 ---
