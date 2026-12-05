@@ -1,6 +1,6 @@
 # Lesson 10 — Bookstore (Production-Ready Django)
 
-[![Django CI/CD Pipeline](https://githttps://hub.com/actions/workflows/django.yml/badge.svg?branch=master)](https://githttps://hub.com/actions/workflows/django.yml)
+[![Django CI/CD Pipeline](https://github.com/AnatoliyNakonechnyy/lesson10/actions/workflows/django.yml/badge.svg?branch=master)](https://github.com/AnatoliyNakonechnyy/lesson10/actions/workflows/django.yml)
 [![codecov](https://codecov.io/gh/AnatoliyNakonechnyy/lesson10/branch/master/graph/badge.svg)](https://codecov.io/gh/AnatoliyNakonechnyy/lesson10)
 [![Docker Hub](https://img.shields.io/docker/v/anatoliynakonechnyy/lesson10-bookstore?label=Docker%20Hub&logo=docker)](https://hub.https://docker.com)
 
