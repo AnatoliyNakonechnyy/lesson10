@@ -16,6 +16,7 @@ from my_app.api_views import (
     OrderViewSet,
     CartViewSet,
 )
+from my_app.views.health import health_check
 
 # Налаштування роутера для ViewSets
 router = DefaultRouter()
@@ -25,6 +26,7 @@ router.register(r"orders", OrderViewSet, basename="api-order")
 router.register(r"cart", CartViewSet, basename="api-cart")
 
 urlpatterns = [
+    path("health/", health_check, name="health_check"),
     path("i18n/", include("django.conf.urls.i18n")),
     # REST API маршрути (без мовного префікса)
     path("api/", include(router.urls)),

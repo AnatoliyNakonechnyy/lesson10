@@ -6,22 +6,24 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('my_app', '0001_initial'),
+        ("my_app", "0001_initial"),
     ]
 
     operations = [
         migrations.AlterModelOptions(
-            name='customuser',
-            options={'verbose_name': 'User', 'verbose_name_plural': 'Users'},
+            name="customuser",
+            options={"verbose_name": "User", "verbose_name_plural": "Users"},
         ),
         migrations.AlterField(
-            model_name='customuser',
-            name='bio',
-            field=models.TextField(blank=True, max_length=500, verbose_name='Bio'),
+            model_name="customuser",
+            name="bio",
+            field=models.TextField(blank=True, max_length=500, verbose_name="Bio"),
         ),
         migrations.AlterField(
-            model_name='customuser',
-            name='phone_number',
-            field=models.CharField(blank=True, max_length=15, verbose_name='Phone Number'),
+            model_name="customuser",
+            name="phone_number",
+            field=models.CharField(
+                blank=True, max_length=15, verbose_name="Phone Number"
+            ),
         ),
     ]

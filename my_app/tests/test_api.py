@@ -9,7 +9,6 @@ from rest_framework.test import APITestCase, APIClient
 
 from my_app.models import Category, Book, Order
 
-
 User = get_user_model()
 
 TEST_CACHES = {

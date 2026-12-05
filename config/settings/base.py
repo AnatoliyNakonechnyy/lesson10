@@ -4,10 +4,9 @@ from datetime import timedelta
 import environ  # type: ignore[import-not-found]
 from django.utils.translation import gettext_lazy as _
 from celery.schedules import crontab
-import sentry_sdk
 
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
-BASE_DIR = Path(__file__).resolve().parent.parent
+# Три .parent, оскільки файл знаходиться у config/settings/base.py
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 env = environ.Env(DEBUG=(bool, False))
 environ.Env.read_env(os.path.join(BASE_DIR, ".env"))
@@ -16,10 +15,6 @@ SECRET_KEY = env(
     "SECRET_KEY",
     default="django-insecure-l@fujn#p%e+#3_sy+ppi)4n-6jk+_*vix5a5as)o=+)$z)3(!q",
 )
-
-DEBUG = env.bool("DEBUG", default=True)
-
-ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1", "web"])
 
 USE_I18N = True
 USE_L10N = True
@@ -58,6 +53,7 @@ MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",  # Обов'язково вище за CommonMiddleware
     "my_app.middleware.ProcessTimeMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",  # Статика через WhiteNoise
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -87,26 +83,6 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-# Database
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": env("DB_NAME", default="django_db"),
-        "USER": env("DB_USER", default="django_user"),
-        "PASSWORD": env("DB_PASSWORD", default="django_secure_password"),
-        "HOST": env("DB_HOST", default="db"),
-        "PORT": env("DB_PORT", default="5432"),
-    }
-}
-
-# Redis Cache
-CACHES = {
-    "default": {
-        "BACKEND": "django.core.cache.backends.redis.RedisCache",
-        "LOCATION": env("REDIS_URL", default="redis://redis:6379/1"),
-    }
-}
-
 # Password validation
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -120,77 +96,39 @@ AUTH_PASSWORD_VALIDATORS = [
 TIME_ZONE = "UTC"
 USE_TZ = True
 
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
 STATIC_ROOT = str(BASE_DIR / "staticfiles")
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
 
-MEDIA_URL = "media/"
+MEDIA_URL = "/media/"
 MEDIA_ROOT = str(BASE_DIR / "media")
 
 EMAIL_BACKEND = env(
     "EMAIL_BACKEND",
     default="django.core.mail.backends.console.EmailBackend",
 )
-DEFAULT_FROM_EMAIL = "noreply@bookstore.com"
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="noreply@bookstore.com")
 
 AUTH_USER_MODEL = "my_app.CustomUser"
 LOGIN_URL = "store:login"
 LOGIN_REDIRECT_URL = "store:home"
 LOGOUT_REDIRECT_URL = "store:login"
 
-INTERNAL_IPS = [
-    "127.0.0.1",
-]
-
-LOGGING = {
-    "version": 1,
-    "disable_existing_loggers": False,
-    "formatters": {
-        "standard": {
-            "format": "[{asctime}] {levelname} {name}: {message}",
-            "style": "{",
-        },
-    },
-    "handlers": {
-        "file": {
-            "level": "INFO",
-            "class": "logging.FileHandler",
-            "filename": os.path.join(BASE_DIR, "app_info.log"),
-            "formatter": "standard",
-            "encoding": "utf-8",
-        },
-        "console": {
-            "class": "logging.StreamHandler",
-            "formatter": "standard",
-        },
-    },
-    "loggers": {
-        "django": {
-            "handlers": ["console", "file"],
-            "level": "INFO",
-            "propagate": True,
-        },
-    },
-}
-
-if DEBUG:
-    INSTALLED_APPS.append("debug_toolbar")
-    MIDDLEWARE.insert(0, "debug_toolbar.middleware.DebugToolbarMiddleware")
-
 CART_SESSION_ID = "cart"
 STRIPE_PUBLIC_KEY = env("STRIPE_PUBLIC_KEY", default="pk_test_your_public_key")
 STRIPE_SECRET_KEY = env("STRIPE_SECRET_KEY", default="sk_test_your_secret_key")
-STRIPE_WEBHOOK_SECRET = env("STRIPE_WEBHOOK_SECRET")
-
+STRIPE_WEBHOOK_SECRET = env("STRIPE_WEBHOOK_SECRET", default="")
 
 # ==========================================
 # НАЛАШТУВАННЯ REST API, JWT, CORS ТА SWAGGER
 # ==========================================
-
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-]
-
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",
@@ -233,8 +171,12 @@ SPECTACULAR_SETTINGS = {
 # ==========================================
 # НАЛАШТУВАННЯ CELERY ТА CELERY BEAT
 # ==========================================
-CELERY_BROKER_URL = env("CELERY_BROKER_URL", default="redis://redis:6379/0")
-CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", default="redis://redis:6379/0")
+CELERY_BROKER_URL = env(
+    "CELERY_BROKER_URL", default=env("REDIS_URL", default="redis://redis:6379/0")
+)
+CELERY_RESULT_BACKEND = env(
+    "CELERY_RESULT_BACKEND", default=env("REDIS_URL", default="redis://redis:6379/0")
+)
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
@@ -250,21 +192,3 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": crontab(hour=23, minute=55),  # Щодня о 23:55
     },
 }
-
-# ==========================================
-# НАЛАШТУВАННЯ NGINX ТА SENTRY
-# ==========================================
-CSRF_TRUSTED_ORIGINS = [
-    "http://localhost",
-    "http://127.0.0.1",
-    "http://localhost:8080",
-    "http://127.0.0.1:8080",
-]
-
-
-SENTRY_DSN = env("SENTRY_DSN", default="")
-if SENTRY_DSN:
-    sentry_sdk.init(
-        dsn=SENTRY_DSN,
-        traces_sample_rate=1.0,
-    )
