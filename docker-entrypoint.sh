@@ -30,6 +30,9 @@ echo "PostgreSQL запущено!"
 echo "Застосування міграцій бази даних..."
 python manage.py migrate --noinput
 
+echo "Створення суперкористувача (якщо задано змінні)..."
+python manage.py createsuperuser --noinput || true
+
 echo "Збір статичних файлів..."
 python manage.py collectstatic --noinput
 
